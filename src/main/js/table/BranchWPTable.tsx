@@ -14,56 +14,49 @@
  * along with this program. If not, see https://www.gnu.org/licenses/.
  */
 
-import React from "react";
-import { WithTranslation, withTranslation } from "react-i18next";
-import { LabelWithHelpIcon, Notification } from "@scm-manager/ui-components";
+import * as React from "react";
+import { useTranslation } from "react-i18next";
+import { Notification } from "@scm-manager/ui-components";
+import { Label } from "@scm-manager/ui-core";
 import { BranchWP } from "../types/BranchWP";
 import BranchWPRow from "./BranchWPRow";
 
-type Props = WithTranslation & {
+type Props = {
   permissions: BranchWP[];
   onDelete: (p: BranchWP) => void;
 };
 
-class BranchWPTable extends React.Component<Props> {
-  render() {
-    const { permissions, onDelete, t } = this.props;
+const BranchWPTable: React.FC<Props> = ({ permissions, onDelete }) => {
+  const { t } = useTranslation("plugins");
 
-    if (permissions && permissions[0]) {
-      const tableRows = permissions.map(branchWP => {
-        return (
-          <>
-            <BranchWPRow
-              permission={branchWP}
-              onDelete={permission => {
-                onDelete(permission);
-              }}
-            />
-          </>
-        );
-      });
+  if (permissions && permissions[0]) {
+    const tableRows = permissions.map((branchWP, index) => (
+      <BranchWPRow
+        key={index}
+        permission={branchWP}
+        onDelete={(permission) => {
+          onDelete(permission);
+        }}
+      />
+    ));
 
-      return (
-        <table className="card-table table is-hoverable is-fullwidth">
-          <thead>
-            <tr>
-              <th>
-                <LabelWithHelpIcon
-                  label={t("scm-branchwp-plugin.table.name")}
-                  helpText={t("scm-branchwp-plugin.table.nameHelpText")}
-                />
-              </th>
-              <th>{t("scm-branchwp-plugin.table.branch")}</th>
-              <th>{t("scm-branchwp-plugin.table.permission")}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>{tableRows}</tbody>
-        </table>
-      );
-    }
-    return <Notification type="info">{t("scm-branchwp-plugin.noPermissions")}</Notification>;
+    return (
+      <table className="card-table table is-hoverable is-fullwidth">
+        <thead>
+          <tr>
+            <th>
+              <Label>{t("scm-branchwp-plugin.table.name")}</Label>
+            </th>
+            <th>{t("scm-branchwp-plugin.table.branch")}</th>
+            <th>{t("scm-branchwp-plugin.table.permission")}</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>{tableRows}</tbody>
+      </table>
+    );
   }
-}
+  return <Notification type="info">{t("scm-branchwp-plugin.noPermissions")}</Notification>;
+};
 
-export default withTranslation("plugins")(BranchWPTable);
+export default BranchWPTable;

@@ -14,6 +14,8 @@
       "branch": "Branch",
       "branchHelpText": "Enter a branch name or a pattern like feature/* {mail}/* {username}/feature* {mail} and {username} would be replaced with the user mail and username.",
       "permission": "Permission",
+      "allow": "Allow access for",
+      "deny": "Deny access for",
       "permissionHelpText": "Select the branch write permission",
       "add": "Add Permission"
     },

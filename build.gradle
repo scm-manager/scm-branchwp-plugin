@@ -19,13 +19,13 @@ plugins {
 }
 
 dependencies {
-  optionalPlugin "sonia.scm.plugins:scm-mail-plugin:2.0.0"
-  optionalPlugin "sonia.scm.plugins:scm-review-plugin:2.0.0"
-  optionalPlugin "sonia.scm.plugins:scm-editor-plugin:2.0.0"
+  optionalPlugin "sonia.scm.plugins:scm-mail-plugin:4.0.0-SNAPSHOT"
+  optionalPlugin "sonia.scm.plugins:scm-review-plugin:4.0.0-SNAPSHOT"
+  optionalPlugin "sonia.scm.plugins:scm-editor-plugin:4.0.0-SNAPSHOT"
 }
 
 scmPlugin {
-  scmVersion = "3.9.0"
+  scmVersion = "4.0.0-SNAPSHOT"
   displayName = "Branch Write Protection"
   description = "Adds branch write protection for repositories"
   author = "Cloudogu GmbH"

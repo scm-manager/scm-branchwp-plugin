@@ -14,36 +14,23 @@
  * along with this program. If not, see https://www.gnu.org/licenses/.
  */
 
-import React from "react";
+import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { Configuration } from "@scm-manager/ui-components";
-import { Subtitle } from "@scm-manager/ui-core";
+import { Subtitle, useRepositoryFromParams } from "@scm-manager/ui-core";
 import BranchWPsForm from "./BranchWPsForm";
+import { Link } from "@scm-manager/ui-types";
 
-type Props = {
-  link: string;
-  indexLinks: object;
-};
-
-const BranchWPsContainer: React.FC<Props> = ({ link, indexLinks }) => {
+const BranchWPsContainer: React.FC = ({}) => {
   const { t } = useTranslation("plugins");
+  const repository = useRepositoryFromParams();
 
-  const userAutoCompleteLink = indexLinks.autocomplete.find((link) => link.name === "users")?.href;
-  const groupsAutoCompleteLink = indexLinks.autocomplete.find((link) => link.name === "groups")?.href;
+  const link = (repository._links?.["branchWpConfig"] as Link)?.href;
 
   return (
     <>
       <Subtitle subtitle={t("scm-branchwp-plugin.subtitle")} />
-      <Configuration
-        link={link}
-        render={(props) => (
-          <BranchWPsForm
-            {...props}
-            userAutocompleteLink={userAutoCompleteLink}
-            groupAutocompleteLink={groupsAutoCompleteLink}
-          />
-        )}
-      />
+      <Configuration link={link} render={(props) => <BranchWPsForm {...props} />} />
     </>
   );
 };

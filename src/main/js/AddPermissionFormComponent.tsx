@@ -14,203 +14,151 @@
  * along with this program. If not, see https://www.gnu.org/licenses/.
  */
 
-import React from "react";
-import { WithTranslation, withTranslation } from "react-i18next";
-import { SelectValue } from "@scm-manager/ui-types";
-import {
-  Button,
-  InputField,
-  Radio,
-  DropDown,
-  Subtitle,
-  LabelWithHelpIcon,
-  GroupAutocomplete,
-  UserAutocomplete
-} from "@scm-manager/ui-components";
+import * as React from "react";
+import { useState, ChangeEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { Autocomplete, InputField, Radio } from "@scm-manager/ui-components";
 import { BranchWP } from "./types/BranchWP";
+import { useIndexLinks } from "@scm-manager/ui-api";
+import { Link } from "@scm-manager/ui-types";
+import { Button, Label, Select, Subtitle } from "@scm-manager/ui-core";
+import { Option } from "@scm-manager/ui-types/src/Option";
+import { AutocompleteObject } from "@scm-manager/ui-types/src/Autocomplete";
 
-type Props = WithTranslation & {
-  userAutocompleteLink: string;
-  groupAutocompleteLink: string;
+type Props = {
   readOnly: boolean;
   onAdd: (p: BranchWP) => void;
 };
 
-type State = {
-  branchProtectionPermission: BranchWP;
-  selectedValue?: SelectValue;
+const defaultPermission: BranchWP = {
+  name: "",
+  type: "ALLOW",
+  branch: "",
+  group: false,
 };
 
-const defaultState = {
-  branchProtectionPermission: {
-    name: "",
-    type: "ALLOW",
-    branch: "",
-    group: false
-  },
-  selectedValue: undefined
+const useAutoCompleteLinks = () => {
+  const links = useIndexLinks()?.autocomplete as Link[];
+  return {
+    groups: links?.find((l) => l.name === "groups"),
+    users: links?.find((l) => l.name === "users"),
+  };
 };
 
-class AddPermissionFormComponent extends React.Component<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = defaultState;
-  }
+const AddPermissionFormComponent: React.FC<Props> = ({ readOnly, onAdd }) => {
+  const { t } = useTranslation("plugins");
 
-  handleDropDownChange = (type: string) => {
-    this.setState({
-      branchProtectionPermission: {
-        ...this.state.branchProtectionPermission,
-        type
-      }
-    });
+  const [branchProtectionPermission, setBranchProtectionPermission] = useState<BranchWP>(defaultPermission);
+  const [selectedValue, setSelectedValue] = useState<Option<AutocompleteObject> | undefined>(undefined);
+  const links = useAutoCompleteLinks();
+
+  const { branch, group, type } = branchProtectionPermission;
+
+  const handleTypeChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    const value = event.target.value;
+    setBranchProtectionPermission((prev) => ({ ...prev, type: value }));
   };
 
-  selectName = (selection: SelectValue) => {
-    this.setState({
-      branchProtectionPermission: {
-        ...this.state.branchProtectionPermission,
-        name: selection.value.id
-      },
-      selectedValue: selection
-    });
-  };
-
-  handleBranchExpressionChange = (branch: string) => {
-    this.setState({
-      branchProtectionPermission: {
-        ...this.state.branchProtectionPermission,
-        branch
-      }
-    });
-  };
-
-  changeToUserPermissionScope = (value: boolean) => {
-    if (value) {
-      this.permissionScopeChanged(false);
+  const selectName = (selection: Option<AutocompleteObject> | null) => {
+    if (!selection) {
+      setBranchProtectionPermission((prev) => ({ ...prev, name: "" }));
+      setSelectedValue(undefined);
+      return;
     }
-  }
-
-  changeToGroupPermissionScope = (value: boolean) => {
-    if (value) {
-      this.permissionScopeChanged(true);
-    }
-  }
-
-  permissionScopeChanged = (group: boolean) => {
-    this.setState({
-      branchProtectionPermission: {
-        ...this.state.branchProtectionPermission,
-        group
-      },
-      selectedValue: undefined
-    });
+    setBranchProtectionPermission((prev) => ({ ...prev, name: selection.value.id }));
+    setSelectedValue(selection);
   };
 
-  render() {
-    const { t, readOnly } = this.props;
-    const { branchProtectionPermission } = this.state;
-    const { branch } = branchProtectionPermission;
+  const handleBranchExpressionChange = (newBranch: string) => {
+    setBranchProtectionPermission((prev) => ({ ...prev, branch: newBranch }));
+  };
 
-    return (
-      <>
-        <hr />
-        <Subtitle subtitle={t("scm-branchwp-plugin.addSubtitle")} />
-        <div className="columns is-multiline">
-          <div className="column is-full">
-            <label className="label">{t("scm-branchwp-plugin.form.permissionType")}</label>
-            <div className="field is-grouped">
-              <div className="control">
-                <Radio
-                  label={t("scm-branchwp-plugin.form.userPermission")}
-                  name="permission_scope"
-                  value="USER_PERMISSION"
-                  checked={!this.state.branchProtectionPermission.group}
-                  onChange={this.changeToUserPermissionScope}
-                />
-                <Radio
-                  label={t("scm-branchwp-plugin.form.groupPermission")}
-                  name="permission_scope"
-                  value="GROUP_PERMISSION"
-                  checked={this.state.branchProtectionPermission.group}
-                  onChange={this.changeToGroupPermissionScope}
-                />
-              </div>
-            </div>
-          </div>
-          <div className="column is-full">
-            <InputField
-              name={"branch"}
-              placeholder={t("scm-branchwp-plugin.form.branch")}
-              label={t("scm-branchwp-plugin.form.branch")}
-              helpText={t("scm-branchwp-plugin.form.branchHelpText")}
-              value={branch}
-              onChange={this.handleBranchExpressionChange}
-              disabled={readOnly}
-            />
-          </div>
-          <div className="column">{this.renderAutocomplete()}</div>
-          <div className="column">
-            <div className="columns">
-              <div className="column">
-                <LabelWithHelpIcon
-                  label={t("scm-branchwp-plugin.form.permission")}
-                  helpText={t("scm-branchwp-plugin.form.permissionHelpText")}
-                />
-                <DropDown
-                  options={["ALLOW", "DENY"]}
-                  optionSelected={this.handleDropDownChange}
-                  preselectedOption={this.state.branchProtectionPermission.type}
-                  disabled={readOnly}
-                />
-              </div>
-              <div className="column">
-                <Button
-                  label={t("scm-branchwp-plugin.form.add")}
-                  disabled={
-                    this.props.readOnly || !branch || !(this.state.selectedValue && this.state.selectedValue.label)
-                  }
-                  action={() => {
-                    this.props.onAdd(this.state.branchProtectionPermission);
-                  this.setState ({
-                      ...defaultState,
-                      branchProtectionPermission: {
-                        ...defaultState.branchProtectionPermission,
-                        branch: branchProtectionPermission.branch,
-                        group: branchProtectionPermission.group,
-                        type: branchProtectionPermission.type
-                      }
-                    });
-                  }}
-                  className="label-icon-spacing"
-                />
-              </div>
+  const changePermissionScope = (isGroup: boolean) => {
+    setBranchProtectionPermission((prev) => ({ ...prev, group: isGroup, name: "" }));
+    setSelectedValue(undefined);
+  };
+
+  const handleAdd = () => {
+    onAdd(branchProtectionPermission);
+    setBranchProtectionPermission((prev) => ({
+      ...defaultPermission,
+      branch: prev.branch,
+      type: prev.type,
+      group: prev.group,
+    }));
+    setSelectedValue(undefined);
+  };
+
+  return (
+    <>
+      <hr />
+      <Subtitle subtitle={t("scm-branchwp-plugin.addSubtitle")} />
+      <div className="columns is-multiline">
+        <div className="column is-full">
+          <label className="label">{t("scm-branchwp-plugin.form.permissionType")}</label>
+          <div className="field is-grouped">
+            <div className="control">
+              <Radio
+                label={t("scm-branchwp-plugin.form.userPermission")}
+                name="permission_scope"
+                checked={!group}
+                onChange={() => changePermissionScope(false)}
+                disabled={readOnly}
+              />
+              <Radio
+                label={t("scm-branchwp-plugin.form.groupPermission")}
+                name="permission_scope"
+                checked={group}
+                onChange={() => changePermissionScope(true)}
+                disabled={readOnly}
+              />
             </div>
           </div>
         </div>
-      </>
-    );
-  }
+        <div className="column is-full">
+          <InputField
+            name="branch"
+            placeholder={t("scm-branchwp-plugin.form.branch")}
+            label={t("scm-branchwp-plugin.form.branch")}
+            helpText={t("scm-branchwp-plugin.form.branchHelpText")}
+            value={branch}
+            onChange={handleBranchExpressionChange}
+            disabled={readOnly}
+          />
+        </div>
+      </div>
+      <div className="columns">
+        <div className="column is-align-items-flex-start">
+          <Label>{t("scm-branchwp-plugin.form.permission")}</Label>
+          <Select
+            options={[
+              { label: t("scm-branchwp-plugin.form.allow"), value: "ALLOW" },
+              { label: t("scm-branchwp-plugin.form.deny"), value: "DENY" },
+            ]}
+            value={type}
+            onChange={handleTypeChange}
+            disabled={readOnly}
+          />
+        </div>
+        <div className="column is-flex-grow-3">
+          <Autocomplete
+            type={group ? "group" : "user"}
+            autocompleteLink={group ? links.groups?.href ?? "" : links.users?.href ?? ""}
+            onSelect={selectName}
+          />
+        </div>
+      </div>
+      <div className="is-flex is-justify-content-flex-end">
+        <Button
+          className="is-flex is-align-self-flex-end"
+          disabled={readOnly || !branch || !selectedValue?.label}
+          onClick={handleAdd}
+        >
+          {t("scm-branchwp-plugin.form.add")}
+        </Button>
+      </div>
+    </>
+  );
+};
 
-  renderAutocomplete = () => {
-    const group = this.state.branchProtectionPermission.group;
-    if (group) {
-      return (
-        <GroupAutocomplete
-          autocompleteLink={this.props.groupAutocompleteLink}
-          valueSelected={this.selectName}
-          value={this.state.selectedValue ? this.state.selectedValue : ""}
-        />
-      );
-    }
-    return (
-      <UserAutocomplete
-        autocompleteLink={this.props.userAutocompleteLink}
-        valueSelected={this.selectName}
-        value={this.state.selectedValue ? this.state.selectedValue : ""}
-      />
-    );
-  };
-}
-
-export default withTranslation("plugins")(AddPermissionFormComponent);
+export default AddPermissionFormComponent;
